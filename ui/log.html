@@ -70,7 +70,10 @@
       .entry-dur { font-weight: 700; }
       .entry-desc { word-break: break-word; }
       .entry-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
-      .del { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 12px; flex: none; }
+      .actions { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
+      .edit { background: none; border: 0; color: var(--primary); cursor: pointer; font-size: 12px; }
+      .edit:hover { text-decoration: underline; }
+      .del { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 12px; }
       .del:hover { color: var(--danger); }
       .empty { color: var(--muted); padding: 10px 0; }
       .warn { background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn-text); font-size: 12px; padding: 7px 9px; border-radius: 6px; margin-top: 10px; }

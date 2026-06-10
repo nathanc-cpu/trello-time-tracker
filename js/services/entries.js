@@ -54,6 +54,34 @@ export async function addEntry(t, input) {
 }
 
 /**
+ * Update an existing entry's date / minutes / desc. Preserves id and original author (memberId).
+ * @param {object} t
+ * @param {string} id
+ * @param {{date?: string, minutes?: number, desc?: string}} patch
+ * @returns {Promise<{entries: import('../types/contracts.js').TimeEntry[], nearLimit: boolean}>}
+ */
+export async function updateEntry(t, id, patch) {
+  const existing = await readEntries(t);
+  const idx = existing.findIndex((e) => e.id === id);
+  if (idx === -1) throw new Error('That entry no longer exists — it may have been deleted.');
+
+  const merged = {
+    ...existing[idx],
+    ...patch,
+    id, // never reassigned
+    memberId: existing[idx].memberId, // editing does not change who logged it
+    desc: (patch.desc ?? existing[idx].desc).trim(),
+  };
+  const v = validateEntry(merged);
+  if (!v.ok) throw new Error(v.error);
+
+  const updated = [...existing];
+  updated[idx] = merged;
+  await writeEntries(t, updated); // throws if over budget
+  return { entries: sortEntries(updated), nearLimit: isNearBudget(updated) };
+}
+
+/**
  * Remove an entry by id.
  * @param {object} t
  * @param {string} id

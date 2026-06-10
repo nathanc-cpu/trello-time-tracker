@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { isoWeekKey, isoWeekStart } from '../js/utils/datetime.js';
 import { parseDurationToMinutes, formatMinutes, minutesToHours } from '../js/utils/format.js';
 import { buildWeeklyReport } from '../js/services/reporting.js';
+import { updateEntry } from '../js/services/entries.js';
 import { validateEntry } from '../js/types/contracts.js';
 import { serializedLength, isNearBudget, writeEntries } from '../js/api/storage.js';
 
@@ -125,6 +126,38 @@ test('writeEntries calls t.set when under budget', async () => {
 });
 test('isNearBudget false for a small list', () => {
   assert.equal(isNearBudget([{ id: 'a', date: '2026-06-09', minutes: 60, desc: 'x', memberId: 'm' }]), false);
+});
+
+// ---- updateEntry ----
+test('updateEntry edits date/minutes/desc but preserves id and author', async () => {
+  let blob = [{ i: 'a1', d: '2026-06-09', m: 60, s: 'old note', u: 'member-me' }];
+  const fakeT = { get: async () => blob, set: async (_s, _v, _k, val) => { blob = val; } };
+  const res = await updateEntry(fakeT, 'a1', { date: '2026-06-10', minutes: 90, desc: 'new note' });
+  const e = res.entries[0];
+  assert.equal(e.id, 'a1');
+  assert.equal(e.memberId, 'member-me'); // author unchanged
+  assert.equal(e.date, '2026-06-10');
+  assert.equal(e.minutes, 90);
+  assert.equal(e.desc, 'new note');
+});
+test('updateEntry trims description', async () => {
+  let blob = [{ i: 'a1', d: '2026-06-09', m: 60, s: 'x', u: 'm' }];
+  const fakeT = { get: async () => blob, set: async (_s, _v, _k, val) => { blob = val; } };
+  const res = await updateEntry(fakeT, 'a1', { desc: '   padded   ' });
+  assert.equal(res.entries[0].desc, 'padded');
+});
+test('updateEntry rejects invalid patch (zero minutes)', async () => {
+  let blob = [{ i: 'a1', d: '2026-06-09', m: 60, s: 'x', u: 'm' }];
+  const fakeT = { get: async () => blob, set: async (_s, _v, _k, val) => { blob = val; } };
+  let threw = false;
+  try { await updateEntry(fakeT, 'a1', { minutes: 0 }); } catch { threw = true; }
+  assert.ok(threw, 'expected validation error for zero minutes');
+});
+test('updateEntry throws when id is missing', async () => {
+  const fakeT = { get: async () => [], set: async () => {} };
+  let threw = false;
+  try { await updateEntry(fakeT, 'nope', { minutes: 30 }); } catch { threw = true; }
+  assert.ok(threw);
 });
 
 // ---- runner ----
