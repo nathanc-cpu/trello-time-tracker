@@ -9,7 +9,10 @@ import { formatMinutes } from './utils/format.js';
 // Resolve asset/iframe URLs against the connector page origin so the same code works
 // on any host (GitHub Pages / Netlify / Vercel) without hard-coded domains.
 const BASE = new URL('.', window.location.href).href; // ends with '/'
-const ICON_GRAY = BASE + 'icons/clock-gray.svg';
+// Trello tints "monochrome" icons to match the active theme, and that filter is
+// calibrated for a solid BLACK source icon. Use the black clock for all single-icon
+// (card) capabilities so Trello recolors it to match native badges/text in both themes.
+// board-buttons takes an explicit {dark, light} pair instead.
 const ICON_WHITE = BASE + 'icons/clock-white.svg';
 const ICON_BLACK = BASE + 'icons/clock-black.svg';
 
@@ -20,7 +23,7 @@ TrelloPowerUp.initialize({
   'card-buttons': function () {
     return [
       {
-        icon: ICON_GRAY,
+        icon: ICON_BLACK,
         text: 'Log time',
         callback: function (t) {
           return t.popup({
@@ -37,7 +40,7 @@ TrelloPowerUp.initialize({
   'card-back-section': function (t) {
     return {
       title: 'Time Log',
-      icon: ICON_GRAY,
+      icon: ICON_BLACK,
       content: {
         type: 'iframe',
         url: t.signUrl(BASE + 'ui/log.html?mode=section'),
@@ -59,7 +62,7 @@ TrelloPowerUp.initialize({
     const entries = await readEntries(t);
     const mins = totalMinutes(entries);
     if (!mins) return [];
-    return [{ text: formatMinutes(mins), icon: ICON_GRAY }];
+    return [{ text: formatMinutes(mins), icon: ICON_BLACK }];
   },
 
   // "Time Report" button on the board -> full-screen weekly stacked bar chart.
