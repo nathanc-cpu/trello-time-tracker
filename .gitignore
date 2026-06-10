@@ -1,0 +1,9 @@
+# Dependencies / OS cruft
+node_modules/
+.DS_Store
+Icon?
+
+# Internal engineering standards — kept local, NOT published.
+# GitHub Pages serves the whole repo publicly; we don't want these exposed.
+# To publish them anyway, delete the line below.
+dev-rules/

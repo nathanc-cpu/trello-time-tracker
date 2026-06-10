@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Time Log</title>
+    <link rel="stylesheet" href="https://p.trellocdn.com/power-up.min.css" />
+    <script src="https://p.trellocdn.com/power-up.min.js"></script>
+    <style>
+      :root { color-scheme: light dark; }
+      body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 10px 12px; color: #172b4d; }
+      h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: #5e6c84; margin: 0 0 8px; }
+      label { display: block; font-size: 12px; font-weight: 600; color: #5e6c84; margin: 10px 0 4px; }
+      input, textarea { width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1px solid #dfe1e6; border-radius: 4px; font-size: 14px; background: #fafbfc; }
+      input:focus, textarea:focus { outline: none; border-color: #4c9aff; background: #fff; }
+      textarea { resize: vertical; min-height: 48px; }
+      .hint { font-size: 11px; color: #7a869a; margin-top: 3px; }
+      .row { display: flex; gap: 8px; }
+      .row > div { flex: 1; }
+      button.primary { margin-top: 14px; width: 100%; background: #0c66e4; color: #fff; border: 0; border-radius: 4px; padding: 9px; font-size: 14px; font-weight: 600; cursor: pointer; }
+      button.primary:hover { background: #0055cc; }
+      button.primary:disabled { opacity: .5; cursor: default; }
+      .total { font-size: 15px; font-weight: 700; color: #172b4d; margin-bottom: 6px; }
+      .add-link { background: none; border: 0; color: #0c66e4; font-size: 13px; font-weight: 600; cursor: pointer; padding: 4px 0; }
+      ul { list-style: none; margin: 6px 0 0; padding: 0; }
+      li { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 8px 0; border-top: 1px solid #ebecf0; }
+      .entry-main { min-width: 0; }
+      .entry-dur { font-weight: 700; }
+      .entry-meta { font-size: 11px; color: #7a869a; margin-top: 2px; }
+      .entry-desc { font-size: 13px; color: #172b4d; word-break: break-word; }
+      .del { background: none; border: 0; color: #97a0af; cursor: pointer; font-size: 12px; }
+      .del:hover { color: #de350b; }
+      .empty { color: #7a869a; font-size: 13px; padding: 8px 0; }
+      .warn { background: #fffae6; border: 1px solid #ffe380; color: #7f5f01; font-size: 12px; padding: 6px 8px; border-radius: 4px; margin-top: 8px; }
+      .error { background: #ffebe6; border: 1px solid #ff8f73; color: #bf2600; font-size: 12px; padding: 6px 8px; border-radius: 4px; margin-top: 8px; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="./log.js"></script>
+  </body>
+</html>

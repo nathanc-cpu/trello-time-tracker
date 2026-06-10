@@ -1,0 +1,10 @@
+{
+  "name": "trello-time-tracker-powerup",
+  "version": "0.1.0",
+  "description": "Trello Power-Up to log time + a brief description on cards (retroactive supported), with a board-level weekly stacked-bar report.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/run.mjs"
+  }
+}
