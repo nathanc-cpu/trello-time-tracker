@@ -122,8 +122,9 @@ async function renderSection() {
     ${entries.length ? `<ul>${rows}</ul>` : `<div class="empty">No time logged yet.</div>`}
   `;
 
-  document.getElementById('add').addEventListener('click', () =>
-    t.popup({ title: 'Log time', url: './log.html?mode=add', height: 320 })
+  // Trello requires the originating mouse event to anchor a popup opened from inside an iframe.
+  document.getElementById('add').addEventListener('click', (e) =>
+    t.popup({ title: 'Log time', url: './log.html?mode=add', height: 320, mouseEvent: e })
   );
 
   app.querySelectorAll('.del').forEach((b) =>
