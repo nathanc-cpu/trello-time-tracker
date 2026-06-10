@@ -16,8 +16,23 @@ const esc = (s) =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])
   );
 
+// --- Theme: read Trello's current theme and reflect it so text stays readable. ---
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme === 'dark' ? 'dark' : 'light');
+}
+function initTheme() {
+  try {
+    const ctx = t.getContext() || {};
+    applyTheme(ctx.theme || ctx.initialTheme || 'light');
+    if (typeof t.subscribeToThemeChanges === 'function') {
+      t.subscribeToThemeChanges(() => applyTheme((t.getContext() || {}).theme || 'light'));
+    }
+  } catch {
+    applyTheme('light');
+  }
+}
+
 function fit() {
-  // Resize popup/section iframe to its content.
   t.sizeTo('#app').catch(() => {});
 }
 
@@ -26,11 +41,11 @@ function renderForm() {
   app.innerHTML = `
     <label for="date">Date</label>
     <input type="date" id="date" value="${todayISO()}" max="${todayISO()}" />
-    <div class="hint">Defaults to today. Change it to log time for an earlier day.</div>
+    <div class="hint">Defaults to today — change it to log an earlier day.</div>
 
     <label for="dur">Time worked</label>
     <input type="text" id="dur" placeholder="e.g. 1.5, 1:30, or 90m" autocomplete="off" />
-    <div class="hint">Accepts decimal hours (1.5), H:MM (1:30), or minutes (90m).</div>
+    <div class="hint">Decimal hours (1.5), H:MM (1:30), or minutes (90m).</div>
 
     <label for="desc">What you worked on</label>
     <textarea id="desc" maxlength="140" placeholder="Brief description"></textarea>
@@ -39,22 +54,22 @@ function renderForm() {
     <div id="msg"></div>
   `;
   const durEl = document.getElementById('dur');
-  const descEl = document.getElementById('desc');
   const msg = document.getElementById('msg');
-  durEl.focus();
+  setTimeout(() => durEl.focus(), 50);
 
   document.getElementById('save').addEventListener('click', async () => {
     msg.innerHTML = '';
     const date = document.getElementById('date').value;
     const minutes = parseDurationToMinutes(durEl.value);
-    const desc = descEl.value;
+    const desc = document.getElementById('desc').value;
 
+    if (!date) { msg.innerHTML = `<div class="error">Pick a date.</div>`; fit(); return; }
     if (minutes === null) {
       msg.innerHTML = `<div class="error">Couldn't read the time. Try 1.5, 1:30, or 90m.</div>`;
       fit();
       return;
     }
-    const memberId = t.getContext().member;
+    const memberId = (t.getContext() || {}).member || '';
     const btn = document.getElementById('save');
     btn.disabled = true;
     btn.textContent = 'Saving…';
@@ -74,7 +89,7 @@ function renderForm() {
 
 // ---------- Section (card back) ----------
 async function renderSection() {
-  app.innerHTML = `<div class="empty">Loading…</div>`;
+  if (!app.innerHTML) app.innerHTML = `<div class="empty">Loading…</div>`;
   let entries = [];
   let names = {};
   try {
@@ -108,7 +123,7 @@ async function renderSection() {
   `;
 
   document.getElementById('add').addEventListener('click', () =>
-    t.popup({ title: 'Log time', url: './log.html?mode=add', height: 300 })
+    t.popup({ title: 'Log time', url: './log.html?mode=add', height: 320 })
   );
 
   app.querySelectorAll('.del').forEach((b) =>
@@ -116,8 +131,8 @@ async function renderSection() {
       try {
         await removeEntry(t, b.dataset.id);
         await renderSection();
-      } catch (e) {
-        // Non-fatal; leave the list as-is.
+      } catch {
+        /* leave list as-is on failure */
       }
     })
   );
@@ -125,7 +140,12 @@ async function renderSection() {
   fit();
 }
 
-t.render(() => {
-  if (mode === 'section') renderSection();
-  else renderForm();
-});
+// --- Boot. Render directly (do NOT gate the popup behind t.render — it won't fire there). ---
+initTheme();
+if (mode === 'section') {
+  renderSection();
+  // Re-render when Trello signals a refresh (e.g. data changed elsewhere).
+  if (typeof t.render === 'function') t.render(() => renderSection());
+} else {
+  renderForm();
+}

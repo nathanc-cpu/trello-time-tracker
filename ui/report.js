@@ -1,13 +1,12 @@
 // /ui/report.js
 // UI LAYER. Renders the board-level weekly time report as a stacked bar chart.
 // Fetches via the api layer, aggregates via the reporting service, renders with Chart.js.
-// No business logic here beyond view state (Me vs Everyone) and drawing.
 
 import { listCards, memberNameMap, readAllCardEntries } from '../js/api/board-data.js';
 import { buildWeeklyReport } from '../js/services/reporting.js';
 
 const t = window.TrelloPowerUp.iframe();
-const myId = t.getContext().member;
+const myId = (t.getContext() || {}).member;
 
 const totalEl = document.getElementById('total');
 const statusEl = document.getElementById('status');
@@ -15,19 +14,40 @@ const btnMe = document.getElementById('btn-me');
 const btnAll = document.getElementById('btn-all');
 
 let scope = 'me'; // 'me' | 'all'
-let cardEntries = null; // cached fetch: [{card, entries}]
+let cardEntries = null;
 let chart = null;
+let textColor = '#172b4d';
+let gridColor = 'rgba(0,0,0,0.08)';
 
-// Categorical palette for stacked card series (chart colors are distinct by design;
-// the monochromatic rule applies to icons, not data viz).
+// Categorical palette for stacked card series (distinct by design; the monochromatic
+// rule applies to icons, not data viz).
 const PALETTE = [
   '#0c66e4', '#22a06b', '#e2483d', '#9f8fef', '#e09b00',
   '#1d7afc', '#37b24d', '#e8590c', '#6554c0', '#00857a',
   '#d6409f', '#5e6c84', '#0747a6', '#bf2600', '#006644',
 ];
 
+function applyTheme(theme) {
+  const dark = theme === 'dark';
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  textColor = dark ? '#c7d1db' : '#172b4d';
+  gridColor = dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)';
+  if (window.Chart) Chart.defaults.color = textColor;
+  if (cardEntries) draw();
+}
+function initTheme() {
+  try {
+    const ctx = t.getContext() || {};
+    applyTheme(ctx.theme || ctx.initialTheme || 'light');
+    if (typeof t.subscribeToThemeChanges === 'function') {
+      t.subscribeToThemeChanges(() => applyTheme((t.getContext() || {}).theme || 'light'));
+    }
+  } catch {
+    applyTheme('light');
+  }
+}
+
 function shortLabel(weekKey, weekStart) {
-  // weekStart is 'YYYY-MM-DD' (Monday). Render as "M/D".
   if (!weekStart) return weekKey;
   const [, m, d] = weekStart.split('-');
   return `${parseInt(m, 10)}/${parseInt(d, 10)}`;
@@ -35,7 +55,6 @@ function shortLabel(weekKey, weekStart) {
 
 function draw() {
   const report = buildWeeklyReport(cardEntries, { memberId: scope === 'me' ? myId : undefined });
-
   totalEl.innerHTML = `Total logged: <strong>${report.grandTotalHours}h</strong>`;
 
   const canvas = document.getElementById('chart');
@@ -63,18 +82,15 @@ function draw() {
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
       scales: {
-        x: { stacked: true, title: { display: true, text: 'Week of' } },
-        y: { stacked: true, beginAtZero: true, title: { display: true, text: 'Hours' } },
+        x: { stacked: true, ticks: { color: textColor }, grid: { color: gridColor }, title: { display: true, text: 'Week of', color: textColor } },
+        y: { stacked: true, beginAtZero: true, ticks: { color: textColor }, grid: { color: gridColor }, title: { display: true, text: 'Hours', color: textColor } },
       },
       plugins: {
-        legend: { position: 'right', labels: { boxWidth: 12 } },
+        legend: { position: 'right', labels: { color: textColor, boxWidth: 12 } },
         tooltip: {
           callbacks: {
-            label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y}h`,
-            footer: (items) => {
-              const sum = items.reduce((a, b) => a + b.parsed.y, 0);
-              return `Week total: ${Math.round(sum * 100) / 100}h`;
-            },
+            label: (c) => `${c.dataset.label}: ${c.parsed.y}h`,
+            footer: (items) => `Week total: ${Math.round(items.reduce((a, b) => a + b.parsed.y, 0) * 100) / 100}h`,
           },
         },
       },
@@ -93,10 +109,10 @@ btnMe.addEventListener('click', () => setScope('me'));
 btnAll.addEventListener('click', () => setScope('all'));
 
 async function init() {
+  initTheme();
   statusEl.innerHTML = `<div class="empty">Loading…</div>`;
   try {
     const cards = await listCards(t);
-    // memberNameMap is fetched for completeness/future use; not required for the chart.
     const [entries] = await Promise.all([readAllCardEntries(t, cards), memberNameMap(t).catch(() => ({}))]);
     cardEntries = entries;
     draw();
