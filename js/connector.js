@@ -15,6 +15,11 @@ const BASE = new URL('.', window.location.href).href; // ends with '/'
 // board-buttons takes an explicit {dark, light} pair instead.
 const ICON_WHITE = BASE + 'icons/clock-white.svg';
 const ICON_BLACK = BASE + 'icons/clock-black.svg';
+// Pre-colored to Trello's native subtle icon gray per theme. Used with monochrome:false
+// on the card-front badge so Trello does NOT re-tint it (its filter over-brightens in dark mode).
+const ICON_SUBTLE_DARK = BASE + 'icons/clock-subtle-dark.svg';
+const ICON_SUBTLE_LIGHT = BASE + 'icons/clock-subtle-light.svg';
+const isDark = (t) => ((t.getContext() || {}).theme || (t.getContext() || {}).initialTheme) === 'dark';
 
 const TrelloPowerUp = window.TrelloPowerUp;
 
@@ -62,7 +67,12 @@ TrelloPowerUp.initialize({
     const entries = await readEntries(t);
     const mins = totalMinutes(entries);
     if (!mins) return [];
-    return [{ text: formatMinutes(mins), icon: ICON_BLACK }];
+    // monochrome:false => Trello shows the icon as authored (no over-bright filter).
+    return [{
+      text: formatMinutes(mins),
+      icon: isDark(t) ? ICON_SUBTLE_DARK : ICON_SUBTLE_LIGHT,
+      monochrome: false,
+    }];
   },
 
   // "Time Report" button on the board -> full-screen weekly stacked bar chart.
